@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#f3f5f7;color:#162947}
+header{background:#112342;color:white;padding:17px max(3vw,20px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header a{color:#c9e3f4}main{width:min(1170px,94vw);margin:24px auto}h1{margin-bottom:8px}
+.layout{display:grid;grid-template-columns:325px minmax(0,1fr);gap:16px;align-items:start}
+section{background:#fff;border:1px solid #d9dfe6;border-radius:12px;padding:18px;min-width:0;margin-bottom:14px}
+label{display:block;margin:10px 0}input:not([type=checkbox]),select{width:100%;margin-top:5px;padding:8px;font:inherit;border:1px solid #becbda;border-radius:6px}
+button{padding:9px 13px;font:inherit;border:1px solid #becbda;background:white;border-radius:6px;cursor:pointer}
+.primary{background:#953326;color:white;border-color:#953326}button:disabled{opacity:.5}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin-bottom:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}details{padding:8px 0;border-top:1px solid #d9dfe6}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f7;padding:10px;margin:5px 0}
+small{color:#4f6078}#error{color:#a82e21}#status{font-weight:700}li{margin:4px 0}
+[hidden]{display:none}
+.embedded header,.embedded #pageIntro{display:none}
+.embedded main{width:auto;margin:10px}
+.embedded .layout{display:block}
+@media(max-width:780px){.layout{grid-template-columns:1fr}}
+</style></head>
+<body><header><strong>Control room</strong><a href="/">Deal queue</a></header>
+<main><div id="pageIntro"><h1>Research workbench</h1><p>Investigate synthetic deals, review proposed actions, and trace evidence to its source.</p></div>
+<div class="layout"><div>
+<section><form id="form">
+<label>Workflow<select id="scenario"></select></label>
+<label id="eventField">Deal event<select id="event"></select></label>
+<label id="targetField"><span id="targetLabel">Company</span><input id="target" value="Contoso Labs"></label>
+<label id="personField">Person<select id="person"><option>Analyst A</option><option>Analyst B</option><option>Unlisted worker</option></select></label>
+<label id="deskField">Desk<select id="desk"><option>Equities</option><option>Research</option><option>Fixed income</option></select></label>
+<label id="typeField">Deal type<select id="dealType"><option>Acquisition</option><option>Offering</option></select></label>
+<label id="queryField">Question<input id="query" value="Is CTSO-EQ restricted for Equities, and why?"></label>
+<label id="dateField">As-of or effective date<input id="date" type="date"></label>
+<label id="lagField"><input id="lag" type="checkbox"> Simulate delayed evidence or a missing publication row</label>
+<div id="versionFields">
+<label>Baseline deal<select id="baseline"></select></label>
+<label>Proposed company<input id="proposal" value="Contoso Labs"></label>
+<button type="button" id="capture">Queue protected edit</button>
+</div>
+<button class="primary" id="run">Run investigation</button>
+<p id="error" role="alert"></p></form></section>
+<section><h2>Saved decisions</h2><div id="decisions"></div></section>
+</div><section id="result" aria-live="polite"><h2>Results</h2><p>Choose a workflow and run it to see the evidence.</p></section></div></main>
+<script>
+const e=id=>document.getElementById(id);
+const context=new URLSearchParams(location.search);
+const embedded=context.get('embedded')==='1';
+if(embedded)document.body.classList.add('embedded');
+const workflows={TRIAGE:'Changed-deal triage',SUGGEST:'Restriction suggestions',CROSSING:'Wall-crossing review',
+ END_CHECK:'Restriction end checks',SEARCH:'Security ID search',AUDIT:'Point-in-time audit pack',
+QUALITY:'Data quality investigation',VERIFY:'Independent evidence verification',WHAT_IF:'Restriction what-if preview',
+RECONCILE:'Published-list reconciliation'};
+const fields={TRIAGE:['event','lag'],SUGGEST:['event','desk','type','date','lag'],CROSSING:['event','person'],
+END_CHECK:['event'],SEARCH:['query','desk','date'],AUDIT:['date'],QUALITY:['target','lag'],VERIFY:['target','lag'],
+WHAT_IF:['event','desk','type','date','lag'],RECONCILE:['date','lag']};
+let deals=[],baselines=[];
+for(const [key,name] of Object.entries(workflows))e('scenario').add(new Option(name,key));
+if(Object.hasOwn(workflows,context.get('scenario')))e('scenario').value=context.get('scenario');
+function visibility(){
+ const mode=e('scenario').value;
+ e('versionFields').hidden=mode!=='TRIAGE';
+ for(const key of ['event','target','person','desk','type','query','date','lag'])e(key+'Field').hidden=!fields[mode].includes(key);
+ e('targetLabel').textContent=mode==='TRIAGE'?'Proposed target':'Company';
+ const selected=e('event').value;e('event').replaceChildren();
+ for(const d of deals.filter(d=>mode!=='TRIAGE'||d.kind==='PROTECTED')){
+   e('event').add(new Option(d.project+' / '+d.target+' / '+d.reference,d.eventId));
+ }
+ if([...e('event').options].some(x=>x.value===selected))e('event').value=selected;
+ if(fields[mode].includes('event')&&!e('event').value){
+   e('event').add(new Option(mode==='TRIAGE'?'Create a protected event in the deal queue':'Create a deal event first',''));
+ }
+}
+function element(tag,text,parent){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+async function request(url,data){
+ const r=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!r.ok){const body=await r.json().catch(()=>({}));throw Error(body.message||body.error||'Request failed ('+r.status+')');}
+ return r.json();
+}
+async function decisions(){
+ const rows=await request('/api/workbench/reviews');const box=e('decisions');box.replaceChildren();
+ if(!rows.length){element('small','No saved decisions',box);return;}
+ const list=element('ul','',box);
+ rows.slice(0,8).forEach(r=>element('li',workflows[r.SCENARIO]+' · '+r.DECISION,list));
+}
+function show(r){
+ const box=e('result');box.replaceChildren();element('h2',workflows[r.scenario],box);
+ element('p',r.status,box).id='status';element('p',r.summary||'Review the sourced evidence below.',box);
+ for(const [key,value] of Object.entries(r)){
+   if(['scenario','status','summary','traceId','reviewId','evidence'].includes(key))continue;
+   const details=element('details','',box);details.open=true;
+   element('summary',key.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase()),details);
+   element('pre',JSON.stringify(value,null,2),details);
+ }
+ if(r.evidence.length){
+   element('h3','Specialist trace',box);
+   for(const row of r.evidence){const d=element('details','',box);element('summary',row.specialist,d);element('pre',JSON.stringify(row,null,2),d);}
+ }
+ if(r.reviewId){
+   element('p','Approve or reject the assessment. Changes to deals, restrictions, or access remain separate review actions.',box);
+   const buttons=element('div','',box);buttons.className='actions';
+   for(const action of ['APPROVE','REJECT']){
+     const b=element('button',action==='APPROVE'?'Approve assessment':'Reject assessment',buttons);
+     b.onclick=async()=>{try{for(const x of buttons.children)x.disabled=true;
+        await request('/api/workbench/'+r.reviewId,{decision:action});buttons.replaceChildren();element('p','Saved · '+action,buttons);await decisions();
+     }catch(err){e('error').textContent=err.message;for(const x of buttons.children)x.disabled=false;}};
+   }
+ }
+ element('small','OpenTelemetry trace '+r.traceId,box);
+}
+e('scenario').onchange=visibility;
+e('form').onsubmit=async ev=>{
+ ev.preventDefault();e('error').textContent='';e('run').disabled=true;
+ const scenario=e('scenario').value;
+ try {
+   if(fields[scenario].includes('event')&&!e('event').value)throw Error('Create or select an event first.');
+   const r=await request('/api/workbench',{scenario,eventId:e('event').value||null,target:e('target').value,
+     desk:e('desk').value,person:e('person').value,dealType:e('dealType').value,query:e('query').value,date:e('date').value||null,lag:e('lag').checked});
+   show(r);await decisions();
+ }catch(err){e('error').textContent=err.message;}finally{e('run').disabled=false;}
+};
+async function loadDeals(){
+ const runs=(await request('/api')).runs;
+ deals=runs.map(r=>({...r.deal,reference:r.reference}));
+ baselines=runs.filter(r=>['REVIEW','RESTRICTED','WATCHED','ENDED','SECOND_REVIEW'].includes(r.status)).map(r=>({...r.deal,reference:r.reference}));
+ const previous=e('baseline').value;
+ e('baseline').replaceChildren();
+ for(const d of baselines)e('baseline').add(new Option(d.project+' / '+d.target+' / '+d.reference,d.eventId));
+ if(baselines.some(d=>d.eventId===previous))e('baseline').value=previous;
+ visibility();
+ return runs;
+}
+e('capture').onclick=async()=>{
+ const baseline=baselines.find(d=>d.eventId===e('baseline').value);
+ if(!baseline){e('error').textContent='Create a baseline deal in the queue first.';return;}
+ const target=e('proposal').value.trim();
+ if(!/^[a-zA-Z0-9 ._-]{1,75}$/.test(target)||target===baseline.target){
+   e('error').textContent='Enter a different company name for the protected edit.';return;
+ }
+ const eventId=crypto.randomUUID();
+ e('capture').disabled=true;
+ e('error').textContent='';
+ try{
+  await request('/api/deals',{eventId,project:baseline.project,desk:baseline.desk,
+    target,kind:'PROTECTED',baseEventId:baseline.eventId});
+  for(let i=0;i<40;i++){
+   await loadDeals();
+   if(deals.some(d=>d.eventId===eventId)){e('event').value=eventId;return;}
+   await new Promise(resolve=>setTimeout(resolve,350));
+  }
+  throw Error('Protected edit is still queued. Refresh the workbench to check.');
+ }catch(err){e('error').textContent=err.message;}finally{e('capture').disabled=false;}
+};
+(async()=>{try{
+ const runs=await loadDeals();
+ const selected=context.get('event');
+ const run=selected?runs.find(r=>r.deal.eventId===selected):null;
+ if(run){
+   if([...e('event').options].some(o=>o.value===selected))e('event').value=selected;
+   else if(e('scenario').value==='TRIAGE'){
+     e('event').add(new Option('Queue a protected edit from this baseline',''));
+     e('event').value='';
+   }
+   if(baselines.some(d=>d.eventId===selected))e('baseline').value=selected;
+   if([...e('desk').options].some(o=>o.value===run.deal.desk))e('desk').value=run.deal.desk;
+   e('target').value=run.company?.name||run.deal.target;
+   e('query').value=run.instruments?.length?'Is '+run.instruments[0]+' restricted, and why?':'';
+ }
+ await decisions();
+}
+catch(err){e('error').textContent=err.message;}})();
+</script></body></html>

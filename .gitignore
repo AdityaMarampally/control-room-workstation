@@ -1,0 +1,7 @@
+target/
+jdk*/
+*.zip
+*.log
+data/
+*.jpg
+*.env

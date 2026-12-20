@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Room</title>
+<link rel="stylesheet" href="station.css"><link rel="stylesheet" href="layout.css"></head>
+<body>
+<div class="title"><b>Control Room Workstation</b><span class="env">LAB</span><label>Reviewer <select id="actor"><option>A. Reyes</option><option>M. Chen</option></select></label><span class="r" id="mode">Synthetic data</span></div>
+<nav class="menu">
+<button id="all">Work Queue</button><button id="researchMenu" aria-expanded="false">MCP research ▾</button>
+<button id="lists">Watch / Restricted</button><button id="wall">Wall Crossing</button>
+<button id="reports">Reports</button><a href="/workbench.html">Research workbench ↗</a></nav>
+<div id="mcpActions" hidden></div>
+<div class="tool">
+<select id="scenario" aria-label="Opportunity event"></select>
+<select id="desk" aria-label="Intake desk"><option>Equities</option><option>Research</option><option>Fixed income</option></select>
+<button class="pri" id="send">Trigger research</button><button id="refresh">Refresh</button><button id="export">Export</button>
+<span class="sep"></span><label for="filter">Filter</label><input type="text" id="filter" placeholder="ID / issuer / project / desk">
+<select id="category" aria-label="Queue filter"></select></div>
+<div class="body"><aside class="side" id="side"></aside>
+<div class="main">
+<div class="grid"><table id="tbl"></table></div><div class="split"></div>
+<div class="det">
+<div class="dl" id="dl"><div class="dh" id="heading"></div><div class="tabs" id="tabs"></div><div class="pg" id="view"></div></div>
+<div class="act"><div class="hd">Notes &amp; activity</div><div id="activity"></div>
+<form class="add" id="noteForm"><textarea id="note" maxlength="2000" placeholder="Add a case note…" aria-label="Case note" required></textarea><button>Add note</button></form></div>
+</div></div></div>
+<div class="status"><span id="connection">Loading</span><span id="count"></span><span id="msg" role="status"></span></div>
+<div id="consultation" hidden><div class="dh"><b id="consultationTitle"></b><button id="closeConsultation">Close investigation</button></div><iframe id="investigation" title="Investigation"></iframe></div>
+<script src="station.js"></script><script src="queue.js"></script></body></html>

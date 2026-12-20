@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room Workstation</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:12px/1.35 Tahoma,"Segoe UI",Arial,sans-serif;color:#222;background:#d9dde3;min-width:1200px;height:100vh;display:flex;flex-direction:column}
+  /* title + menu */
+  .title{background:#2b3f5c;color:#fff;height:26px;display:flex;align-items:center;padding:0 8px;gap:12px}
+  .title b{font-size:12px}
+  .env{background:#c8102e;color:#fff;font-weight:bold;padding:0 5px;font-size:11px}
+  .title .r{margin-left:auto;color:#cfd8e6;font-size:11px}
+  .menu{background:#eef0f3;border-bottom:1px solid #a9b1bc;display:flex}
+  .menu a{padding:4px 12px;cursor:default;color:#222}
+  .menu a.on{background:#fff;border:1px solid #a9b1bc;border-bottom-color:#fff;margin-bottom:-1px;font-weight:bold}
+  .tool{background:#f6f7f9;border-bottom:1px solid #a9b1bc;padding:4px 6px;display:flex;gap:4px;align-items:center}
+  button{font:inherit;height:22px;padding:0 9px;background:linear-gradient(#fff,#e6e9ed);border:1px solid #9aa3ae;border-radius:2px;color:#222;cursor:pointer}
+  button:active{background:#dde2e8}
+  button.pri{background:linear-gradient(#3d6fb0,#2c5a96);color:#fff;border-color:#244b7d}
+  select,input[type=text]{font:inherit;height:22px;border:1px solid #9aa3ae;padding:0 4px;background:#fff}
+  .sep{width:1px;height:18px;background:#b5bcc6;margin:0 4px}
+  .tool label{color:#555;margin-left:4px}
+  /* body */
+  .body{flex:1;display:grid;grid-template-columns:180px 1fr;min-height:0}
+  .side{background:#f3f4f6;border-right:1px solid #a9b1bc;overflow:auto}
+  .side .h{background:#dfe3e8;padding:3px 8px;font-weight:bold;border-bottom:1px solid #c3c9d1;border-top:1px solid #c3c9d1}
+  .side a{display:flex;justify-content:space-between;padding:3px 8px 3px 14px;cursor:pointer;color:#1a3d6d}
+  .side a:hover{text-decoration:underline}
+  .side a.on{background:#c9d9ef;color:#000;font-weight:bold}
+  .side a i{font-style:normal;color:#555}
+  .side a i.r{color:#c8102e;font-weight:bold}
+  .main{display:grid;grid-template-rows:minmax(140px,40%) 5px 1fr;min-height:0}
+  .split{background:#c3c9d1;border-top:1px solid #a9b1bc;border-bottom:1px solid #a9b1bc}
+  .grid{overflow:auto;background:#fff}
+  table{border-collapse:collapse;width:100%}
+  .grid th{position:sticky;top:0;background:linear-gradient(#f7f8fa,#e4e8ed);border:1px solid #b5bcc6;border-top:0;padding:3px 6px;text-align:left;font-weight:normal;white-space:nowrap}
+  .grid th.s:after{content:" \25BC";font-size:8px;color:#555}
+  .grid td{border:1px solid #e1e4e8;padding:2px 6px;white-space:nowrap}
+  .grid tbody tr:nth-child(even){background:#f6f8fb}
+  .grid tbody tr{cursor:default}
+  .grid tbody tr.sel,.grid tbody tr.sel:nth-child(even){background:#3874c8;color:#fff}
+  .grid tbody tr.sel td{border-color:#3874c8}
+  .grid tbody tr.unread td{font-weight:bold}
+  .breach{color:#c8102e}
+  tr.sel .breach{color:#ffd9d9}
+  /* detail */
+  .det{display:grid;grid-template-columns:1fr 330px;min-height:0;background:#fff}
+  .dl{overflow:auto;border-right:1px solid #a9b1bc;display:flex;flex-direction:column}
+  .dh{padding:5px 8px;background:#eef0f3;border-bottom:1px solid #c3c9d1;display:flex;gap:10px;align-items:baseline}
+  .dh b{font-size:13px}
+  .dh .st{margin-left:auto;color:#555}
+  .tabs{display:flex;padding:4px 6px 0;background:#f6f7f9;border-bottom:1px solid #a9b1bc}
+  .tabs a{padding:3px 10px;border:1px solid transparent;border-bottom:0;cursor:pointer;color:#1a3d6d}
+  .tabs a.on{background:#fff;border-color:#a9b1bc;margin-bottom:-1px;color:#000}
+  .pg{padding:8px 10px}
+  fieldset{border:1px solid #c3c9d1;margin:0 0 8px;padding:4px 8px 8px}
+  legend{color:#2b3f5c;font-weight:bold;padding:0 4px}
+  .f{display:grid;grid-template-columns:110px 1fr 110px 1fr;gap:3px 8px}
+  .f span:nth-child(odd){color:#555;text-align:right}
+  .t2 th{background:#eef0f3;border:1px solid #c3c9d1;padding:2px 6px;text-align:left;font-weight:normal;color:#444}
+  .t2 td{border:1px solid #e1e4e8;padding:2px 6px}
+  .pass{color:#1d6b2f} .flag{color:#c8102e;font-weight:bold} .rev{color:#9a5b00;font-weight:bold}
+  a.lnk{color:#1a3d6d;cursor:pointer;text-decoration:underline}
+  pre{margin:4px 0 0;background:#f6f7f9;border:1px solid #d5d9df;padding:6px;font:11px Consolas,monospace;display:none}
+  .dec label{display:block;padding:1px 0}
+  textarea{width:100%;height:46px;font:inherit;border:1px solid #9aa3ae;padding:3px;resize:vertical}
+  .note{color:#666;font-size:11px}
+  /* right: activity */
+  .act{overflow:auto;background:#fbfbfc;display:flex;flex-direction:column}
+  .act .hd{padding:5px 8px;background:#eef0f3;border-bottom:1px solid #c3c9d1;font-weight:bold}
+  .msg{padding:6px 8px;border-bottom:1px solid #e6e8eb}
+  .msg .w{color:#555;font-size:11px}
+  .msg .w b{color:#222}
+  .msg.sys{color:#666;font-style:italic}
+  .att{display:inline-block;margin-top:3px;color:#1a3d6d;text-decoration:underline;font-size:11px}
+  .act .add{margin-top:auto;padding:6px 8px;border-top:1px solid #c3c9d1;background:#f3f4f6}
+  .status{height:20px;background:#eef0f3;border-top:1px solid #a9b1bc;display:flex;align-items:center;gap:16px;padding:0 8px;font-size:11px;color:#444}
+  .status .ok:before{content:"\25CF ";color:#2e9a47}
+  .lookup{position:absolute;top:84px;left:420px;width:430px;background:#fffbe6;border:1px solid #c9b458;padding:6px 8px;display:none;box-shadow:2px 2px 4px rgba(0,0,0,.2);z-index:4}
+</style>
+</head>
+<body>
+<div class="title"><b>Control Room Workstation</b><span class="env">UAT</span>
+  <span class="r">areyes (A. Reyes) &nbsp;|&nbsp; Control Room - NY &nbsp;|&nbsp; Fri 19-Dec-2026</span></div>
+<div class="menu"><a class="on">Work Queue</a><a>Watch / Restricted</a><a>Wall Crossing</a><a>Surveillance</a><a>Issuer Lookup</a><a>Reports</a><a>Admin</a></div>
+<div class="tool">
+  <button>Assign to me</button><button>Reassign...</button><button onclick="location.reload()">Refresh (F5)</button><button>Export</button>
+  <div class="sep"></div>
+  <label>Status</label><select><option>Open + Pending</option><option>Open</option><option>Pending 2nd review</option><option>Closed today</option></select>
+  <label>Desk</label><select><option>All</option><option>Equities</option><option>Credit</option></select>
+  <label>Owner</label><select><option>All</option><option>Me</option><option>Unassigned</option></select>
+  <div class="sep"></div>
+  <label>Restriction check</label><input type="text" id="q" placeholder="Ticker / ISIN / issuer" style="width:170px"><button onclick="look()">Check</button>
+</div>
+<div class="lookup" id="lk"></div>
+
+<div class="body">
+  <div class="side" id="side"></div>
+  <div class="main">
+    <div class="grid"><table id="tbl"></table></div>
+    <div class="split"></div>
+    <div class="det">
+      <div class="dl" id="dl"></div>
+      <div class="act" id="act"></div>
+    </div>
+  </div>
+</div>
+<div class="status"><span class="ok">Connected</span><span>Deal feed: controlroom.deals (lag 0)</span><span>Ref data as of 19-Dec 06:00 ET</span><span id="stc"></span><span style="margin-left:auto">Build 1.4.2-uat</span></div>
+
+<script>
+const LISTS={
+  R:[["NRT-EQ","US66543X1037","Northwind Corp","CR-26-04210","02-Dec-26","Unsolicited agency only"],["ATM-EQ","GB00B0LZ8X61","Atlas Metals","LGL-26-0117","14-Nov-26","None"]],
+  W:[["CTSO-EQ","US2107511030","Contoso Ltd","CR-26-04412","19-Dec-26"],["CTSO-2031","US210751AB45","Contoso Ltd","CR-26-04412","19-Dec-26"],["BCN-EQ","US0563C11098","Contoso Labs","CR-26-04318","10-Dec-26"],["VLR-EQ","GB00BVLR0042","Vale Robotics","CR-26-04406","18-Dec-26"]],
+  I:[["M. Chen","MD, TMT M&A","Falcon","19-Dec-26","mchen"],["S. Patel","VP, TMT M&A","Falcon","19-Dec-26","mchen"],["R. Gomez","Assoc, M&A","Lark","10-Dec-26","jlowe"],["L. Okafor","Legal","Lark","11-Dec-26","jlowe"],["D. Kim","MD, Industrials","Orion","18-Dec-26","dkim"]]
+};
+
+const C=[
+ {ref:"CR-26-04431",rcv:"19-Dec 10:27",type:"Stage change",deal:"Lark",iss:"Contoso Labs Inc",par:"Contoso Group",tk:"BCN-EQ",desk:"Equities",stage:"Announced",prev:"Mandated",status:"Open",own:"areyes",sla:"0h 15m",unread:1,
+  ck:[["Issuer match","Contoso Labs Inc · LEI 549300LABS7Q2","PASS","identity","12"],["Securities","1 listed: BCN-EQ","PASS","securities","3"],["Related deals","Falcon (Contoso Ltd) - same parent","REVIEW","conflicts","4"],["Current list","BCN-EQ on Watch since 10-Dec","PASS","monitor","2"],["Ref data","replica v42 / source v42","PASS","—","—"]],
+  rule:"WR-07 Public announcement: move issuer securities from Watch to Restricted (principal). Unsolicited agency permitted.",
+  rec:"Restrict", opts:["Restrict (WR-07)","Keep on Watch - announcement not confirmed","Refer to Head of Control Room"],
+  log:[["sys","System","10:27","Stage update received from deal pipeline (Mandated → Announced)."],
+       ["u","jlowe (J. Lowe, M&A COO)","10:31","Press release goes out Mon 07:00 ET. Draft attached. Please restrict ahead of open.","Lark_PR_draft_v3.pdf"],
+       ["u","areyes","10:36","Called J. Lowe to confirm timing. Will restrict EOD Fri so it's in place for Mon."]]},
+ {ref:"CR-26-04412",rcv:"19-Dec 08:42",type:"New deal",deal:"Falcon",iss:"Contoso Ltd",par:"Contoso Group",tk:"CTSO-EQ, CTSO-2031",desk:"Equities",stage:"Mandated",prev:"",status:"Pending 2nd review",own:"areyes",sla:"1h 58m",
+  ck:[["Issuer match","Contoso Ltd · LEI 549300CTSOX81","PASS","identity","11"],["Securities","CTSO-EQ, CTSO-2031 (bond)","PASS","securities","3"],["Related deals","Lark (Contoso Labs) - same parent, Announced","FLAG","conflicts","5"],["Current list","Not listed","PASS","monitor","2"],["Ref data","replica v42 / source v42","PASS","—","—"]],
+  rule:"WR-02 New confidential mandate: add to Watch. CF-01 live deal on same parent requires business selection sign-off.",
+  rec:"Watch + refer conflict", opts:["Add to Watch (WR-02)","Add to Watch and refer conflict (CF-01)","Decline mandate"],
+  log:[["sys","System","08:42","New deal opened by mchen (M. Chen)."],["u","areyes","09:30","Added CTSO-EQ / CTSO-2031 to Watch. Lark on Contoso Labs is the same group - referred to business selection."],
+       ["u","mchen (M. Chen, MD)","09:52","Lark team is on the buy side for Labs, we're advising Ltd. Different entities but happy to go to committee."],
+       ["sys","System","09:55","Submitted for 2nd review → kmurphy (K. Murphy)."]]},
+ {ref:"CR-26-04428",rcv:"19-Dec 10:12",type:"PA trade alert",deal:"Falcon",iss:"Contoso Ltd",par:"Contoso Group",tk:"CTSO-EQ",desk:"Equity Sales",stage:"Mandated",prev:"",status:"Open",own:"—",sla:"3h 05m",unread:1,
+  ck:[["Trade","BUY 200 CTSO-EQ @ 41.20, personal acct","FLAG","surveillance","—"],["Timing","10:12, after Watch add (09:30)","FLAG","monitor","2"],["Insider list","T. Novak not on Falcon list","REVIEW","crossings","4"],["Pre-clearance","None requested","FLAG","—","—"]],
+  rule:"PA-04 Personal trade in Watch name without pre-clearance: open investigation, hold position.",
+  rec:"Investigate", opts:["Open investigation (PA-04)","Close - no issue (give reason)","Refer to Legal"],
+  log:[["sys","System","10:12","Alert from PA trade feed."]]},
+ {ref:"CR-26-04425",rcv:"19-Dec 09:50",type:"Wall cross",deal:"Falcon",iss:"Contoso Ltd",par:"Contoso Group",tk:"CTSO-EQ",desk:"Research",stage:"Mandated",prev:"",status:"Open",own:"areyes",sla:"0h 40m",
+  ck:[["Requester","mchen (deal lead)","PASS","crossings","3"],["Person","J. Rivera, Equity Research (covers CTSO)","REVIEW","coverage","5"],["Purpose","Valuation input for fairness opinion","PASS","—","—"]],
+  rule:"WC-03 Research analyst crossed: chaperone required, research blackout on issuer until public.",
+  rec:"Approve w/ chaperone", opts:["Approve with chaperone (WC-03)","Approve","Reject"],
+  log:[["u","mchen (M. Chen, MD)","09:50","Need Rivera for 30 min on the Contoso model. Can do Monday 2pm."]]},
+ {ref:"CR-26-04406",rcv:"18-Dec 16:05",type:"New deal",deal:"Orion",iss:"Vale Robotics plc",par:"Vale Group",tk:"VLR-EQ",desk:"Equities",stage:"Mandated",prev:"",status:"Open",own:"bshah",sla:"18h 40m",
+  ck:[["Issuer match","Vale Robotics plc · LEI 2138VALE00R7","PASS","identity","12"],["Securities","VLR-EQ","PASS","securities","3"],["Related deals","None","PASS","conflicts","4"],["Current list","On Watch since 18-Dec","PASS","monitor","2"]],
+  rule:"WR-02 New confidential mandate: add to Watch.", rec:"Close (on Watch)", opts:["Close - Watch in place","Refer"],
+  log:[["u","bshah (B. Shah)","18-Dec 16:20","Added to Watch. Waiting on deal team to confirm parent entity before closing."]]},
+ {ref:"CR-26-04390",rcv:"17-Dec 18:30",type:"Lift",deal:"North",iss:"Northwind Corp",par:"Northwind",tk:"NRT-EQ",desk:"Equities",stage:"Closed",prev:"Announced",status:"Open",own:"—",sla:"2d 04h",
+  ck:[["Closing","Confirmed by deal team 17-Dec","PASS","lifecycle","6"],["Other live deals","None","PASS","conflicts","4"],["Cooling-off","Ended 18-Dec","PASS","—","—"]],
+  rule:"WR-11 Deal closed, no other live deals: remove from Restricted.", rec:"Lift", opts:["Lift restriction (WR-11)","Keep 30 days"],
+  log:[["sys","System","17-Dec 18:30","Deal status → Closed."]]},
+ {ref:"CR-26-04377",rcv:"18-Dec 11:02",type:"Data exception",deal:"Delta",iss:"Contoso Ltd",par:"?",tk:"?",desk:"Equities",stage:"Pitch",prev:"",status:"Open",own:"areyes",sla:"23h 25m",
+  ck:[["Ref data","replica v41 / source v42 - stale","FLAG","—","—"],["Securities","Could not confirm","REVIEW","securities","—"]],
+  rule:"DX-01 Do not decide on stale reference data. Retry after replica sync.", rec:"Hold", opts:["Retry lookup","Raise ticket with Ref Data"],
+  log:[["u","areyes","18-Dec 11:20","Ref data team (INC0482219) says replica catch-up tonight."]]},
+ {ref:"CR-26-04351",rcv:"18-Dec 07:15",type:"Sanctions hit",deal:"Atlas",iss:"Atlas Metals",par:"Atlas Holdings",tk:"ATM-EQ",desk:"Credit",stage:"Pitch",prev:"",status:"Pending 2nd review",own:"kmurphy",sla:"1d 03h",
+  ck:[["Sanctions screen","Match: Atlas Metals (OFAC SDN)","FLAG","identity","9"]],
+  rule:"SX-01 Sanctioned party: no engagement. Refer to Legal & FinCrime.", rec:"Refer", opts:["Refer to Legal (SX-01)","Decline"],
+  log:[["u","kmurphy (K. Murphy)","18-Dec 08:01","Referred to Legal. Credit desk told not to engage."]]},
+];
+const Q=[["All open",null],["New deals","New deal"],["Stage changes","Stage change"],["Wall crossing","Wall cross"],["PA trade alerts","PA trade alert"],["Lifts","Lift"],["Data exceptions","Data exception"],["Sanctions","Sanctions hit"]];
+let q="All open", sel=C[0].ref, tab="Checks", list=null;
+const $=i=>document.getElementById(i);
+
+function side(){
+  let h='<div class="h">Work queue</div>';
+  for(const [l,t] of Q){const rows=C.filter(c=>!t||c.type===t);const late=rows.some(c=>/d|^[3-9]h|^1\dh|^2\dh/.test(c.sla));
+    h+=`<a class="${!list&&q===l?"on":""}" onclick="pickQ('${l}')">${l}<i class="${late&&t?"r":""}">${rows.length}</i></a>`;}
+  h+='<div class="h">My items</div><a onclick="pickQ(\'All open\')">Assigned to me<i>'+C.filter(c=>c.own==="areyes").length+'</i></a><a>Pending my 2nd review<i>1</i></a>';
+  h+='<div class="h">Lists</div>';
+  h+=`<a class="${list==="R"?"on":""}" onclick="pickL('R')">Restricted<i>${LISTS.R.length}</i></a><a class="${list==="W"?"on":""}" onclick="pickL('W')">Watch (grey)<i>${LISTS.W.length}</i></a><a class="${list==="I"?"on":""}" onclick="pickL('I')">Insider lists<i>${LISTS.I.length}</i></a>`;
+  h+='<div class="h">Reports</div><a>Daily list changes</a><a>Audit extract</a><a>SLA breaches</a>';
+  $("side").innerHTML=h;
+}
+function pickQ(l){q=l;list=null;const t=Q.find(x=>x[0]===l)[1];const r=C.filter(c=>!t||c.type===t);sel=r[0]&&r[0].ref;tab="Checks";draw();}
+function pickL(l){list=l;draw();}
+function pick(r){sel=r;const c=C.find(x=>x.ref===r);c.unread=0;draw();}
+
+function draw(){
+  side();
+  if(list){drawList();return;}
+  const t=Q.find(x=>x[0]===q)[1], rows=C.filter(c=>!t||c.type===t);
+  let h='<thead><tr><th>Ref</th><th class="s">Received</th><th>Type</th><th>Deal</th><th>Issuer</th><th>Ticker(s)</th><th>Desk</th><th>Stage</th><th>Status</th><th>Owner</th><th>Age</th></tr></thead><tbody>';
+  for(const c of rows) h+=`<tr class="${c.ref===sel?"sel":""} ${c.unread?"unread":""}" onclick="pick('${c.ref}')"><td>${c.ref}</td><td>${c.rcv}</td><td>${c.type}</td><td>${c.deal}</td><td>${c.iss}</td><td>${c.tk}</td><td>${c.desk}</td><td>${c.stage}</td><td>${c.status}</td><td>${c.own}</td><td class="${/d|^[3-9]h|^1\dh|^2\dh/.test(c.sla)?"breach":""}">${c.sla}</td></tr>`;
+  $("tbl").innerHTML=h+"</tbody>";
+  $("stc").textContent=rows.length+" items · "+C.filter(c=>c.status==="Open").length+" open";
+  detail();
+}
+function drawList(){
+  const L=LISTS[list];let h;
+  if(list==="I") h='<thead><tr><th>Name</th><th>Role</th><th>Deal</th><th>Crossed</th><th>Approved by</th></tr></thead><tbody>'+L.map(r=>"<tr>"+r.map(x=>`<td>${x}</td>`).join("")+"</tr>").join("");
+  else h=`<thead><tr><th>Ticker</th><th>ISIN</th><th>Issuer</th><th>Case ref</th><th>Added</th>${list==="R"?"<th>Permitted</th>":""}</tr></thead><tbody>`+L.map(r=>"<tr>"+r.map(x=>`<td>${x}</td>`).join("")+"</tr>").join("");
+  $("tbl").innerHTML=h+"</tbody>";
+  $("dl").innerHTML='<div class="pg note">Select a work queue item to see case details.</div>';$("act").innerHTML="";
+}
+function setTab(t){tab=t;detail();}
+function raw(i){const p=$("raw"+i);p.style.display=p.style.display==="block"?"none":"block";}
+
+function detail(){
+  const c=C.find(x=>x.ref===sel); if(!c){$("dl").innerHTML="";$("act").innerHTML="";return;}
+  const tabs=["Checks","Issuer & securities","Related deals","Insiders","History"].map(t=>`<a class="${tab===t?"on":""}" onclick="setTab('${t}')">${t}</a>`).join("");
+  let b="";
+  if(tab==="Checks"){
+    b=`<fieldset><legend>Case</legend><div class="f">
+      <span>Deal</span><span>${c.deal}</span><span>Stage</span><span>${c.prev?c.prev+" → ":""}${c.stage}</span>
+      <span>Issuer</span><span>${c.iss}</span><span>Parent</span><span>${c.par}</span>
+      <span>Ticker(s)</span><span>${c.tk}</span><span>Desk</span><span>${c.desk}</span></div></fieldset>
+    <fieldset><legend>Automated checks</legend><table class="t2"><tr><th>Check</th><th>Finding</th><th>Result</th><th>Source</th><th></th></tr>
+      ${c.ck.map((k,i)=>`<tr><td>${k[0]}</td><td>${k[1]}</td><td class="${k[2]==="PASS"?"pass":k[2]==="FLAG"?"flag":"rev"}">${k[2]}</td><td>${k[3]}${k[4]!=="—"?" · "+k[4]+" ms":""}</td><td>${k[3]!=="—"?`<a class="lnk" onclick="raw(${i})">raw</a>`:""}</td></tr>
+        <tr><td colspan="5" style="padding:0;border:0"><pre id="raw${i}">{ "tool": "${k[3]}", "input": "${c.iss}", "sourceVersion": 42, "replicaVersion": ${/stale/.test(k[1])?41:42}, "result": "${k[1]}" }</pre></td></tr>`).join("")}
+    </table></fieldset>
+    <fieldset class="dec"><legend>Decision</legend><div class="note" style="margin-bottom:4px">Rule: ${c.rule}</div>
+      ${c.opts.map((o,i)=>`<label><input type="radio" name="d" ${i===0?"checked":""}> ${o}</label>`).join("")}
+      <div style="margin-top:4px">Comment (required)</div><textarea></textarea>
+      <div style="margin-top:5px;display:flex;gap:6px"><button class="pri" onclick="alertBar('Submitted for 2nd review (4-eyes).')">Submit for 2nd review</button><button>Save draft</button><span class="note" style="align-self:center">Decision takes effect after a second analyst approves.</span></div>
+    </fieldset>`;
+  } else if(tab==="Issuer & securities"){
+    const secs=[...LISTS.R,...LISTS.W].filter(r=>r[2]===c.iss.replace(/ Inc| plc/,""));
+    b=`<div class="f" style="margin-bottom:8px"><span>Legal name</span><span>${c.iss}</span><span>Parent</span><span>${c.par}</span></div>
+      <table class="t2"><tr><th>Ticker</th><th>ISIN</th><th>List</th><th>Since</th></tr>${secs.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td>${LISTS.R.includes(s)?"Restricted":"Watch"}</td><td>${s[4]}</td></tr>`).join("")||'<tr><td colspan="4" class="note">No securities on file</td></tr>'}</table>`;
+  } else if(tab==="Related deals"){
+    const rel=C.filter(x=>x.par===c.par&&x.deal!==c.deal&&x.par!=="?");
+    b=`<table class="t2"><tr><th>Deal</th><th>Issuer</th><th>Stage</th><th>Case</th></tr>${[...new Map(rel.map(r=>[r.deal,r])).values()].map(r=>`<tr><td>${r.deal}</td><td>${r.iss}</td><td>${r.stage}</td><td>${r.ref}</td></tr>`).join("")||'<tr><td colspan="4" class="note">No other live deals under '+c.par+'</td></tr>'}</table>`;
+  } else if(tab==="Insiders"){
+    const ins=LISTS.I.filter(i=>i[2]===c.deal);
+    b=`<table class="t2"><tr><th>Name</th><th>Role</th><th>Crossed</th><th>Approved by</th></tr>${ins.map(i=>`<tr><td>${i[0]}</td><td>${i[1]}</td><td>${i[3]}</td><td>${i[4]}</td></tr>`).join("")||'<tr><td colspan="4" class="note">None recorded</td></tr>'}</table>`;
+  } else {
+    b=`<table class="t2"><tr><th>Time</th><th>User</th><th>Event</th></tr><tr><td>${c.rcv}</td><td>system</td><td>Case created</td></tr>${c.log.map(l=>`<tr><td>${l[2]}</td><td>${l[1].split(" ")[0]}</td><td>${l[0]==="sys"?l[3]:"Comment added"}</td></tr>`).join("")}</table><div class="note" style="margin-top:6px">Trace id 49526b6c4a7f649a2fc8f29228306791</div>`;
+  }
+  $("dl").innerHTML=`<div class="dh"><b>${c.ref}</b><span>${c.type} · ${c.deal} / ${c.iss}</span><span class="st">Status: ${c.status} · Owner: ${c.own}</span></div><div class="tabs">${tabs}</div><div class="pg">${b}</div>`;
+  $("act").innerHTML=`<div class="hd">Notes & activity (${c.log.length})</div>`+
+    c.log.map(l=>`<div class="msg ${l[0]==="sys"?"sys":""}"><div class="w"><b>${l[1]}</b> · ${l[2]}</div>${l[3]}${l[4]?`<br><span class="att">📎 ${l[4]}</span>`:""}</div>`).join("")+
+    `<div class="add"><textarea placeholder="Add a note..."></textarea><div style="margin-top:4px;display:flex;gap:4px"><button>Add note</button><button>Attach...</button><button>Email deal team</button></div></div>`;
+}
+function alertBar(t){$("stc").textContent=t;}
+function look(){
+  const v=$("q").value.trim().toUpperCase(),k=$("lk");if(!v){k.style.display="none";return;}
+  const r=LISTS.R.find(x=>x.join(" ").toUpperCase().includes(v)),w=LISTS.W.find(x=>x.join(" ").toUpperCase().includes(v));
+  k.innerHTML=(r?`<b>${r[0]}</b> ${r[2]} - <b style="color:#c8102e">RESTRICTED</b> since ${r[4]} (${r[3]}). Permitted: ${r[5]}.`
+    :w?`<b>${w[0]}</b> ${w[2]} - <b style="color:#9a5b00">WATCH</b> since ${w[4]} (${w[3]}). Confidential - do not disclose to requester.`
+    :`<b>${v}</b> - not on Restricted or Watch. No restriction.`)+` <a class="lnk" onclick="this.parentNode.style.display='none'">close</a>`;
+  k.style.display="block";
+}
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")look();});
+draw();
+</script>
+</body>
+</html>

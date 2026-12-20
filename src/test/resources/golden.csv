@@ -1,0 +1,10 @@
+# company,event,status,steps,risk,reason
+Contoso Ltd,NEW,REVIEW,6,true,Potential
+Vale Robotics,UPDATED,REVIEW,6,false,No automated
+Contoso,NEW,AMBIGUOUS,1,false,Confirm
+Atlas Metals,NEW,REVIEW,6,true,Potential
+Vale Robotics,PROTECTED,PROTECTED,0,false,Protected
+Contoso Ltd,LAG,INCOMPLETE,3,false,Stale
+Contoso Ltd,DENIED,INCOMPLETE,1,false,Access
+Unknown,NEW,INCOMPLETE,1,false,Unknown
+Vale Robotics,RETRY,REVIEW,6,false,No automated
